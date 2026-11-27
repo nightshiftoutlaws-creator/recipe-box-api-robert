@@ -316,7 +316,3 @@ def login():
         "access_token": token,
         "token_type": "Bearer",
     })
-
-
-if __name__ == "__main__":
-    app.run(debug=True)
