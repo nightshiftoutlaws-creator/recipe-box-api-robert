@@ -9,11 +9,14 @@ import sqlite3
 from functools import wraps
 
 import jwt
+from dotenv import load_dotenv
 from flask import Flask, current_app, g, jsonify, request
 
-from auth_utils import (create_access_token, decode_access_token,
+load_dotenv()
+
+from auth_utils import (create_access_token, decode_access_token,  # noqa: E402
                         hash_password, verify_password)
-from config import DevelopmentConfig, ProductionConfig, TestingConfig
+from config import DevelopmentConfig, ProductionConfig, TestingConfig  # noqa: E402
 
 
 CONFIG_MAP = {

@@ -4,10 +4,8 @@ import os
 from datetime import datetime, timedelta, timezone
 
 import jwt
-from dotenv import load_dotenv
 from werkzeug.security import check_password_hash, generate_password_hash
 
-load_dotenv()
 
 # scrypt is unavailable on this machine: its Python links against
 # LibreSSL rather than OpenSSL. pbkdf2:sha256 is supported everywhere.
