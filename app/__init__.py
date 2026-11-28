@@ -13,12 +13,20 @@ from flask import Flask, current_app, g, jsonify, request
 
 from auth_utils import (create_access_token, decode_access_token,
                         hash_password, verify_password)
+from config import DevelopmentConfig, ProductionConfig, TestingConfig
 
 
-def create_app(config_name: str):
-    """Build and return a Flask app. Factory in progress."""
+CONFIG_MAP = {
+    "development": DevelopmentConfig,
+    "testing": TestingConfig,
+    "production": ProductionConfig,
+}
+
+
+def create_app(config_name: str = "development"):
+    """Build and return a Flask app configured for the given environment."""
     app = Flask(__name__)
-    app.config["DATABASE"] = "recipes.db"
+    app.config.from_object(CONFIG_MAP.get(config_name, ProductionConfig))
 
     @app.teardown_appcontext
     def close_db(exception):
