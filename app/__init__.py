@@ -5,18 +5,18 @@ and it trusts everyone. There is no authentication and no authorization yet.
 That is the point: you will add both, lesson by lesson, in Units 2 and 3.
 """
 
-import sqlite3
 from functools import wraps
 
 import jwt
 from dotenv import load_dotenv
-from flask import Flask, current_app, g, jsonify, request
+from flask import Flask, g, jsonify, request
 
 load_dotenv()
 
 from auth_utils import (create_access_token, decode_access_token,  # noqa: E402
                         hash_password, verify_password)
 from config import DevelopmentConfig, ProductionConfig, TestingConfig  # noqa: E402
+from .db import get_db, init_db  # noqa: E402,F401
 
 
 CONFIG_MAP = {
@@ -47,14 +47,6 @@ def create_app(config_name: str = "development"):
         return jsonify({"message": "Recipe Box API", "recipes": "/recipes"})
 
     return app
-
-
-def get_db():
-    if "db" not in g:
-        g.db = sqlite3.connect(current_app.config["DATABASE"])
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys = ON")
-    return g.db
 
 
 def require_auth(view):

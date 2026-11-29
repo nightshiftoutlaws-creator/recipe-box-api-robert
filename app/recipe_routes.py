@@ -7,6 +7,7 @@ from flask import Blueprint, g, jsonify, request
 from . import (
     get_db,
     optional_auth,
+    recipe_service,
     recipe_to_dict,
     require_auth,
     require_recipe_access,
@@ -35,46 +36,21 @@ def list_recipes():
 @recipes_bp.post("")
 @require_auth
 def create_recipe():
-    data = request.get_json(silent=True)
-    if not data or not data.get("title") or not data.get("ingredients"):
-        return jsonify({"error": "title and ingredients are required"}), 400
-    db = get_db()
-    try:
-        cur = db.execute(
-            "INSERT INTO recipes"
-            " (title, ingredients, instructions, is_public, user_id)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (
-                data["title"],
-                data["ingredients"],
-                data.get("instructions", ""),
-                1 if data.get("is_public", True) else 0,
-                g.current_user_id,
-            ),
-        )
-        db.commit()
-    except sqlite3.IntegrityError:
-        return jsonify(
-            {"error": "a recipe with that title already exists"}
-        ), 409
-    row = db.execute(
-        "SELECT * FROM recipes WHERE id = ?", (cur.lastrowid,)
-    ).fetchone()
-    return jsonify(recipe_to_dict(row)), 201
+    result = recipe_service.create_recipe(
+        request.get_json(silent=True), g.current_user_id
+    )
+    if not result["ok"]:
+        return jsonify({"error": result["error"]}), result["code"]
+    return jsonify(result["recipe"]), 201
 
 
 @recipes_bp.get("/<int:recipe_id>")
 @optional_auth
 def get_recipe(recipe_id):
-    row = get_db().execute(
-        "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
-    ).fetchone()
-    if row is None:
-        return jsonify({"error": "recipe not found"}), 404
-    if not row["is_public"]:
-        if g.current_user_id is None or row["user_id"] != g.current_user_id:
-            return jsonify({"error": "recipe not found"}), 404
-    return jsonify(recipe_to_dict(row))
+    result = recipe_service.get_recipe(recipe_id, g.current_user_id)
+    if not result["ok"]:
+        return jsonify({"error": result["error"]}), result["code"]
+    return jsonify(result["recipe"])
 
 
 @recipes_bp.patch("/<int:recipe_id>")
