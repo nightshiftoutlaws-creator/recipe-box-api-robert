@@ -17,6 +17,7 @@ from auth_utils import (create_access_token, decode_access_token,  # noqa: E402
                         hash_password, verify_password)
 from config import DevelopmentConfig, ProductionConfig, TestingConfig  # noqa: E402
 from .db import get_db, init_db  # noqa: E402,F401
+from .extensions import db  # noqa: E402
 
 
 CONFIG_MAP = {
@@ -30,6 +31,8 @@ def create_app(config_name: str = "development"):
     """Build and return a Flask app configured for the given environment."""
     app = Flask(__name__)
     app.config.from_object(CONFIG_MAP.get(config_name, ProductionConfig))
+
+    db.init_app(app)
 
     from .auth_routes import auth_bp
     app.register_blueprint(auth_bp, url_prefix="")

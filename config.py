@@ -25,11 +25,22 @@ def _env_bool(name, default=False):
     return raw.strip().lower() in ("1", "true", "yes", "on")
 
 
+def _sqlite_uri(path):
+    """Build an absolute SQLite URI so SQLAlchemy and the sqlite3 helpers
+    read the exact same file. Flask-SQLAlchemy resolves a relative SQLite
+    path against the instance folder, which would diverge from the bare
+    path db.py opens relative to the project root.
+    """
+    return f"sqlite:///{os.path.abspath(path)}"
+
+
 class Config:
     """Settings shared across every environment."""
 
     DEBUG = False
     DATABASE = "recipes.db"
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_DATABASE_URI = _sqlite_uri(DATABASE)
 
 
 class DevelopmentConfig(Config):
@@ -37,6 +48,7 @@ class DevelopmentConfig(Config):
 
     DEBUG = _env_bool("DEV_DEBUG", False)
     DATABASE = _require("DEV_DATABASE_PATH")
+    SQLALCHEMY_DATABASE_URI = _sqlite_uri(DATABASE)
 
 
 class TestingConfig(Config):
@@ -44,6 +56,7 @@ class TestingConfig(Config):
 
     DEBUG = _env_bool("TEST_DEBUG", False)
     DATABASE = _require("TEST_DATABASE_PATH")
+    SQLALCHEMY_DATABASE_URI = _sqlite_uri(DATABASE)
 
 
 class ProductionConfig(Config):
@@ -51,3 +64,4 @@ class ProductionConfig(Config):
 
     DEBUG = _env_bool("PROD_DEBUG", False)
     DATABASE = _require("PROD_DATABASE_PATH")
+    SQLALCHEMY_DATABASE_URI = _sqlite_uri(DATABASE)
