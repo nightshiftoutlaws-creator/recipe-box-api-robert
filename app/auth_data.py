@@ -1,8 +1,14 @@
-"""Data layer for users: raw SQL and DB access only."""
+"""Data-access helpers for users.
 
-import sqlite3
+Writes go through the ORM session; the read helpers still use the
+sqlite3 connection for now.
+"""
+
+from sqlalchemy.exc import IntegrityError
 
 from . import get_db
+from .extensions import db
+from .models import User
 
 
 class DuplicateUserError(Exception):
@@ -10,19 +16,15 @@ class DuplicateUserError(Exception):
 
 
 def create_user(email, username, password_hash):
-    db = get_db()
+    """Insert a user through the ORM session and return the stored row."""
+    user = User(email=email, username=username, password_hash=password_hash)
+    db.session.add(user)
     try:
-        cur = db.execute(
-            "INSERT INTO users (email, username, password_hash)"
-            " VALUES (?, ?, ?)",
-            (email, username, password_hash),
-        )
-        db.commit()
-    except sqlite3.IntegrityError as exc:
+        db.session.commit()
+    except IntegrityError as exc:
+        db.session.rollback()
         raise DuplicateUserError() from exc
-    return db.execute(
-        "SELECT * FROM users WHERE id = ?", (cur.lastrowid,)
-    ).fetchone()
+    return user
 
 
 def get_user_by_identifier(identifier):

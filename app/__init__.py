@@ -161,12 +161,22 @@ def require_recipe_access(view):
 
 
 def user_to_dict(row):
-    """Serialize a user row. Never includes password_hash."""
+    """Serialize a user row or model. Never includes password_hash."""
+    if hasattr(row, "id"):
+        id_ = row.id
+        email = row.email
+        username = row.username
+        created_at = row.created_at
+    else:
+        id_ = row["id"]
+        email = row["email"]
+        username = row["username"]
+        created_at = row["created_at"]
     return {
-        "id": row["id"],
-        "email": row["email"],
-        "username": row["username"],
-        "created_at": row["created_at"],
+        "id": id_,
+        "email": email,
+        "username": username,
+        "created_at": created_at,
     }
 
 

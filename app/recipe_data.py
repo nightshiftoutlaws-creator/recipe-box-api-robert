@@ -1,8 +1,8 @@
-"""Data-access helpers for recipes. Owns the SQL and sqlite3 specifics."""
+"""Data-access helpers for recipes, backed by the SQLAlchemy ORM."""
 
-import sqlite3
+from sqlalchemy.exc import IntegrityError
 
-from . import get_db
+from .extensions import db
 from .models import Recipe
 
 
@@ -11,21 +11,21 @@ class DuplicateRecipeError(Exception):
 
 
 def insert_recipe(title, ingredients, instructions, is_public, user_id):
-    """Insert a recipe and return the stored row."""
-    db = get_db()
+    """Insert a recipe through the ORM session and return the stored row."""
+    recipe = Recipe(
+        title=title,
+        ingredients=ingredients,
+        instructions=instructions,
+        is_public=is_public,
+        user_id=user_id,
+    )
+    db.session.add(recipe)
     try:
-        cur = db.execute(
-            "INSERT INTO recipes"
-            " (title, ingredients, instructions, is_public, user_id)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (title, ingredients, instructions, is_public, user_id),
-        )
-        db.commit()
-    except sqlite3.IntegrityError as exc:
+        db.session.commit()
+    except IntegrityError as exc:
+        db.session.rollback()
         raise DuplicateRecipeError() from exc
-    return db.execute(
-        "SELECT * FROM recipes WHERE id = ?", (cur.lastrowid,)
-    ).fetchone()
+    return recipe
 
 
 def get_recipe_by_id(recipe_id):

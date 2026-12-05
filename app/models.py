@@ -15,8 +15,11 @@ class User(db.Model):
     email = db.Column(db.String, nullable=False, unique=True)
     username = db.Column(db.String, nullable=False, unique=True)
     password_hash = db.Column(db.String, nullable=False)
-    created_at = db.Column(db.String, nullable=False)
-    role = db.Column(db.String, nullable=False)
+    created_at = db.Column(
+        db.String, nullable=False,
+        server_default=db.func.current_timestamp(),
+    )
+    role = db.Column(db.String, nullable=False, server_default="user")
 
 
 class Recipe(db.Model):

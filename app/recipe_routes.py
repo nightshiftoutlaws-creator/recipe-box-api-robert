@@ -1,17 +1,17 @@
 """Recipe routes: list, detail, create, update, delete."""
 
-import sqlite3
-
 from flask import Blueprint, g, jsonify, request
+from sqlalchemy.exc import IntegrityError
 
 from . import (
-    get_db,
     optional_auth,
+    recipe_data,
     recipe_service,
     recipe_to_dict,
     require_auth,
     require_recipe_access,
 )
+from .extensions import db
 
 recipes_bp = Blueprint("recipes", __name__)
 
@@ -50,42 +50,36 @@ def update_recipe(recipe_id):
     data = request.get_json(silent=True)
     if not data:
         return jsonify({"error": "a JSON body is required"}), 400
-    fields, values = [], []
+    updates = {}
     for column in ("title", "ingredients", "instructions"):
         if column in data:
-            fields.append(f"{column} = ?")
-            values.append(data[column])
+            updates[column] = data[column]
     if "is_public" in data:
-        fields.append("is_public = ?")
-        values.append(1 if data["is_public"] else 0)
-    if not fields:
+        updates["is_public"] = 1 if data["is_public"] else 0
+    if not updates:
         return jsonify({"error": "nothing to update"}), 400
-    values.append(recipe_id)
-    db = get_db()
+    recipe = recipe_data.get_recipe_by_id(recipe_id)
+    if recipe is None:
+        return jsonify({"error": "recipe not found"}), 404
+    for key, value in updates.items():
+        setattr(recipe, key, value)
     try:
-        cur = db.execute(
-            f"UPDATE recipes SET {', '.join(fields)} WHERE id = ?", values
-        )
-        db.commit()
-    except sqlite3.IntegrityError:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
         return jsonify(
             {"error": "a recipe with that title already exists"}
         ), 409
-    if cur.rowcount == 0:
-        return jsonify({"error": "recipe not found"}), 404
-    row = db.execute(
-        "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
-    ).fetchone()
-    return jsonify(recipe_to_dict(row))
+    return jsonify(recipe_to_dict(recipe))
 
 
 @recipes_bp.delete("/<int:recipe_id>")
 @require_auth
 @require_recipe_access
 def delete_recipe(recipe_id):
-    db = get_db()
-    cur = db.execute("DELETE FROM recipes WHERE id = ?", (recipe_id,))
-    db.commit()
-    if cur.rowcount == 0:
+    recipe = recipe_data.get_recipe_by_id(recipe_id)
+    if recipe is None:
         return jsonify({"error": "recipe not found"}), 404
+    db.session.delete(recipe)
+    db.session.commit()
     return "", 204
