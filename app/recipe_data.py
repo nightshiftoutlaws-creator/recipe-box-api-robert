@@ -3,6 +3,7 @@
 import sqlite3
 
 from . import get_db
+from .models import Recipe
 
 
 class DuplicateRecipeError(Exception):
@@ -28,7 +29,5 @@ def insert_recipe(title, ingredients, instructions, is_public, user_id):
 
 
 def get_recipe_by_id(recipe_id):
-    """Return the recipe row with this id, or None."""
-    return get_db().execute(
-        "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
-    ).fetchone()
+    """Return the Recipe with this id, or None."""
+    return Recipe.query.filter_by(id=recipe_id).first()

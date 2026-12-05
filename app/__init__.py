@@ -115,13 +115,27 @@ def optional_auth(view):
 
 
 def recipe_to_dict(row):
+    if hasattr(row, "id"):
+        id_ = row.id
+        title = row.title
+        ingredients = row.ingredients
+        instructions = row.instructions
+        is_public = row.is_public
+        user_id = row.user_id
+    else:
+        id_ = row["id"]
+        title = row["title"]
+        ingredients = row["ingredients"]
+        instructions = row["instructions"]
+        is_public = row["is_public"]
+        user_id = row["user_id"]
     return {
-        "id": row["id"],
-        "title": row["title"],
-        "ingredients": row["ingredients"],
-        "instructions": row["instructions"],
-        "is_public": bool(row["is_public"]),
-        "user_id": row["user_id"],
+        "id": id_,
+        "title": title,
+        "ingredients": ingredients,
+        "instructions": instructions,
+        "is_public": bool(is_public),
+        "user_id": user_id,
     }
 
 

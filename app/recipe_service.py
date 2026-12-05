@@ -1,6 +1,7 @@
 """Business logic for recipes, independent of HTTP (no request/jsonify)."""
 
 from . import recipe_data, recipe_to_dict
+from .models import Recipe
 
 
 def create_recipe(data, current_user_id):
@@ -33,7 +34,23 @@ def get_recipe(recipe_id, current_user_id):
     row = recipe_data.get_recipe_by_id(recipe_id)
     if row is None:
         return {"ok": False, "error": "recipe not found", "code": 404}
-    if not row["is_public"]:
-        if current_user_id is None or row["user_id"] != current_user_id:
+    if not row.is_public:
+        if current_user_id is None or row.user_id != current_user_id:
             return {"ok": False, "error": "recipe not found", "code": 404}
     return {"ok": True, "recipe": recipe_to_dict(row)}
+
+
+def list_recipes(current_user_id):
+    """Return recipes visible to the caller as ORM Recipe objects.
+
+    Public recipes are always visible; a signed-in caller also sees
+    their own. Mirrors the previous SELECT ... ORDER BY id exactly.
+    """
+    query = Recipe.query
+    if current_user_id is None:
+        query = query.filter(Recipe.is_public == 1)
+    else:
+        query = query.filter(
+            (Recipe.is_public == 1) | (Recipe.user_id == current_user_id)
+        )
+    return query.order_by(Recipe.id).all()

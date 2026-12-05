@@ -19,18 +19,8 @@ recipes_bp = Blueprint("recipes", __name__)
 @recipes_bp.get("")
 @optional_auth
 def list_recipes():
-    db = get_db()
-    if g.current_user_id is None:
-        rows = db.execute(
-            "SELECT * FROM recipes WHERE is_public = 1 ORDER BY id"
-        ).fetchall()
-    else:
-        rows = db.execute(
-            "SELECT * FROM recipes WHERE is_public = 1 OR user_id = ?"
-            " ORDER BY id",
-            (g.current_user_id,),
-        ).fetchall()
-    return jsonify([recipe_to_dict(r) for r in rows])
+    recipes = recipe_service.list_recipes(g.current_user_id)
+    return jsonify([recipe_to_dict(r) for r in recipes])
 
 
 @recipes_bp.post("")
