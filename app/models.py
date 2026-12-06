@@ -21,6 +21,8 @@ class User(db.Model):
     )
     role = db.Column(db.String, nullable=False, server_default="user")
 
+    recipes = db.relationship("Recipe", back_populates="owner")
+
 
 class Recipe(db.Model):
     __tablename__ = "recipes"
@@ -31,3 +33,5 @@ class Recipe(db.Model):
     instructions = db.Column(db.String, nullable=False)
     is_public = db.Column(db.Integer, nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+
+    owner = db.relationship("User", back_populates="recipes")

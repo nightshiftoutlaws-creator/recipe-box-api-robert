@@ -147,15 +147,15 @@ def require_recipe_access(view):
     """
     @wraps(view)
     def wrapper(recipe_id, *args, **kwargs):
-        row = get_db().execute(
-            "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
-        ).fetchone()
-        if row is None:
+        from .recipe_data import get_recipe_by_id
+        recipe = get_recipe_by_id(recipe_id)
+        if recipe is None:
             return jsonify({"error": "recipe not found"}), 404
         if g.current_role != "admin":
-            if row["user_id"] is None or row["user_id"] != g.current_user_id:
+            owner = recipe.owner
+            if owner is None or owner.id != g.current_user_id:
                 return jsonify({"error": "you do not own this recipe"}), 403
-        g.recipe = row
+        g.recipe = recipe
         return view(recipe_id, *args, **kwargs)
     return wrapper
 
