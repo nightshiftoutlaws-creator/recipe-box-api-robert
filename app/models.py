@@ -33,5 +33,6 @@ class Recipe(db.Model):
     instructions = db.Column(db.String, nullable=False)
     is_public = db.Column(db.Integer, nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    prep_time_minutes = db.Column(db.Integer, nullable=True)
 
     owner = db.relationship("User", back_populates="recipes")
