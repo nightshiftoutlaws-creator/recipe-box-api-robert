@@ -17,7 +17,7 @@ from auth_utils import (create_access_token, decode_access_token,  # noqa: E402
                         hash_password, verify_password)
 from config import DevelopmentConfig, ProductionConfig, TestingConfig  # noqa: E402
 from .db import get_db, init_db  # noqa: E402,F401
-from .extensions import cache, db, migrate  # noqa: E402
+from .extensions import cache, db, limiter, migrate  # noqa: E402
 
 
 CONFIG_MAP = {
@@ -35,6 +35,7 @@ def create_app(config_name: str = "development"):
     db.init_app(app)
     migrate.init_app(app, db)
     cache.init_app(app)
+    limiter.init_app(app)
 
     from .auth_routes import auth_bp
     app.register_blueprint(auth_bp, url_prefix="")

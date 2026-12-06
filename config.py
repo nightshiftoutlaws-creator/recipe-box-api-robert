@@ -41,6 +41,9 @@ class Config:
     DATABASE = "recipes.db"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     CACHE_TYPE = "SimpleCache"
+    RATELIMIT_ENABLED = True
+    AUTH_RATELIMIT = "5 per minute"
+    RATELIMIT_HEADERS_ENABLED = True
     SQLALCHEMY_DATABASE_URI = _sqlite_uri(DATABASE)
 
 
@@ -56,6 +59,7 @@ class TestingConfig(Config):
     """Automated tests: throwaway database, no interactive debugger."""
 
     DEBUG = _env_bool("TEST_DEBUG", False)
+    RATELIMIT_ENABLED = False
     DATABASE = _require("TEST_DATABASE_PATH")
     SQLALCHEMY_DATABASE_URI = _sqlite_uri(DATABASE)
 
