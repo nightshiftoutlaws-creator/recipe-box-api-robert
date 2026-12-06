@@ -16,12 +16,23 @@ from .extensions import cache, db
 recipes_bp = Blueprint("recipes", __name__)
 
 
+def _recipes_cache_version():
+    return cache.get("recipes_list_version") or 1
+
+
+def _recipes_cache_key(user_id):
+    uid = user_id if user_id is not None else "anon"
+    return "recipes_list:%d:%s" % (_recipes_cache_version(), uid)
+
+
+def _invalidate_recipes_cache():
+    cache.set("recipes_list_version", _recipes_cache_version() + 1)
+
+
 @recipes_bp.get("")
 @optional_auth
 def list_recipes():
-    key = "recipes_list:%s" % (
-        g.current_user_id if g.current_user_id is not None else "anon"
-    )
+    key = _recipes_cache_key(g.current_user_id)
     payload = cache.get(key)
     if payload is None:
         recipes = recipe_service.list_recipes(g.current_user_id)
@@ -38,6 +49,7 @@ def create_recipe():
     )
     if not result["ok"]:
         return jsonify({"error": result["error"]}), result["code"]
+    _invalidate_recipes_cache()
     return jsonify(result["recipe"]), 201
 
 
@@ -77,6 +89,7 @@ def update_recipe(recipe_id):
         return jsonify(
             {"error": "a recipe with that title already exists"}
         ), 409
+    _invalidate_recipes_cache()
     return jsonify(recipe_to_dict(recipe))
 
 
@@ -89,4 +102,5 @@ def delete_recipe(recipe_id):
         return jsonify({"error": "recipe not found"}), 404
     db.session.delete(recipe)
     db.session.commit()
+    _invalidate_recipes_cache()
     return "", 204
