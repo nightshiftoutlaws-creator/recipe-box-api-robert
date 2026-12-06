@@ -11,7 +11,7 @@ from . import (
     require_auth,
     require_recipe_access,
 )
-from .extensions import db
+from .extensions import cache, db
 
 recipes_bp = Blueprint("recipes", __name__)
 
@@ -19,8 +19,15 @@ recipes_bp = Blueprint("recipes", __name__)
 @recipes_bp.get("")
 @optional_auth
 def list_recipes():
-    recipes = recipe_service.list_recipes(g.current_user_id)
-    return jsonify([recipe_to_dict(r) for r in recipes])
+    key = "recipes_list:%s" % (
+        g.current_user_id if g.current_user_id is not None else "anon"
+    )
+    payload = cache.get(key)
+    if payload is None:
+        recipes = recipe_service.list_recipes(g.current_user_id)
+        payload = [recipe_to_dict(r) for r in recipes]
+        cache.set(key, payload, timeout=30)
+    return jsonify(payload)
 
 
 @recipes_bp.post("")

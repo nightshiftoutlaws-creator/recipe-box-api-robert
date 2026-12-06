@@ -40,6 +40,7 @@ class Config:
     DEBUG = False
     DATABASE = "recipes.db"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    CACHE_TYPE = "SimpleCache"
     SQLALCHEMY_DATABASE_URI = _sqlite_uri(DATABASE)
 
 
