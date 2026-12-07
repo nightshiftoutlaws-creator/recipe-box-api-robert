@@ -22,6 +22,7 @@ class User(db.Model):
     role = db.Column(db.String, nullable=False, server_default="user")
 
     recipes = db.relationship("Recipe", back_populates="owner")
+    ratings = db.relationship("Rating", back_populates="user")
 
 
 class Recipe(db.Model):
@@ -36,3 +37,30 @@ class Recipe(db.Model):
     prep_time_minutes = db.Column(db.Integer, nullable=True)
 
     owner = db.relationship("User", back_populates="recipes")
+    ratings = db.relationship("Rating", back_populates="recipe")
+
+
+class Rating(db.Model):
+    __tablename__ = "ratings"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id"), nullable=False
+    )
+    recipe_id = db.Column(
+        db.Integer, db.ForeignKey("recipes.id"), nullable=False
+    )
+    stars = db.Column(db.Integer, nullable=False)
+    created_at = db.Column(
+        db.String, nullable=False,
+        server_default=db.func.current_timestamp(),
+    )
+
+    user = db.relationship("User", back_populates="ratings")
+    recipe = db.relationship("Recipe", back_populates="ratings")
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "user_id", "recipe_id", name="uq_ratings_user_recipe"
+        ),
+    )

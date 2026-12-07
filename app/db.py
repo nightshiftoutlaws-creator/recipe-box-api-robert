@@ -22,6 +22,15 @@ CREATE TABLE IF NOT EXISTS recipes (
     is_public INTEGER NOT NULL DEFAULT 1,
     user_id INTEGER REFERENCES users(id), prep_time_minutes INTEGER
 );
+
+CREATE TABLE IF NOT EXISTS ratings (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    recipe_id INTEGER NOT NULL REFERENCES recipes(id),
+    stars INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, recipe_id)
+);
 """
 
 
