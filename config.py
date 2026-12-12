@@ -44,6 +44,7 @@ class Config:
     RATELIMIT_ENABLED = True
     AUTH_RATELIMIT = "5 per minute"
     RATELIMIT_HEADERS_ENABLED = True
+    SLOW_SERVICE_URL = os.environ.get("SLOW_SERVICE_URL", "http://127.0.0.1:5001")
     SQLALCHEMY_DATABASE_URI = _sqlite_uri(DATABASE)
 
 
