@@ -1,6 +1,10 @@
 """Recipe routes: list, detail, create, update, delete."""
 
-from flask import Blueprint, g, jsonify, request
+import asyncio
+import time
+
+import httpx
+from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from . import (
@@ -150,3 +154,30 @@ def delete_recipe(recipe_id):
     db.session.commit()
     _invalidate_recipes_cache()
     return "", 204
+
+
+@recipes_bp.get("/async-demo")
+async def async_demo():
+    """Fire three slow-service calls concurrently inside one request.
+
+    A timing demo: hits the configured slow service for three ingredients
+    with a single httpx.AsyncClient and asyncio.gather, so the ~1s waits
+    overlap instead of stacking. Returns the per-call statuses and the
+    wall-clock time the batch took.
+    """
+    base_url = current_app.config["SLOW_SERVICE_URL"]
+    ingredients = ["eggs", "flour", "butter"]
+    start = time.perf_counter()
+    async with httpx.AsyncClient(base_url=base_url) as client:
+        coros = [client.get("/nutrition/%s" % ing) for ing in ingredients]
+        responses = await asyncio.gather(*coros)
+    elapsed = time.perf_counter() - start
+    results = [
+        {"ingredient": ing, "status": resp.status_code}
+        for ing, resp in zip(ingredients, responses)
+    ]
+    return jsonify({
+        "mode": "async-flask",
+        "elapsed_seconds": round(elapsed, 3),
+        "results": results,
+    })
