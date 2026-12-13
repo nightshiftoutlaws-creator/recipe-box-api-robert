@@ -1,36 +1,64 @@
-# DRAFT: When to use sequential vs threads vs async
+# When to use sequential vs threads vs async
 
-A decision rule grounded in this lesson's own measurements (slow-service
-HTTP calls and a pure-Python CPU loop).
+A decision rule grounded in this unit's measurements: three slow HTTP
+calls to the local slow-service, plus a pure-Python CPU loop.
+
+## Measured evidence (3 slow HTTP calls)
+- Sequential sync (blocking httpx.get): ~3.0s
+- Threaded (one thread per call): ~1.08s
+- Async, sequential awaits (await each in turn): ~3.158s - no benefit
+- Async, concurrent with asyncio.gather: ~1.081s
+- CPU loop: sequential ~1.09s vs threaded ~1.05s (GIL, no speedup)
 
 ## Synchronous (sequential)
 Choose when the work is a single call or a short dependency chain where
-each step needs the previous result, or when simplicity matters more than
-shaving time. It fits because there is nothing independent to overlap, so
-concurrency would only add machinery. Not threads or async: with no
-independent waits to overlap, they add complexity for no speed.
+each step needs the previous result, or when simplicity beats speed.
+Nothing independent to overlap, so concurrency only adds machinery.
 
 ## Threads
-Choose when you have a handful of independent I/O-bound operations (such
-as several HTTP calls) and want them to overlap with minimal changes to
-ordinary blocking code. Measured: 3 sequential HTTP calls went 3.08s to
-1.08s with threads, because the GIL is released during the blocking
-network wait, so the waits run concurrently. Not sequential: that wastes
-time stacking independent waits. Not async: threads let you keep plain
-blocking libraries; reach for async when you need very high concurrency,
-where one thread per task gets expensive.
+Choose for a handful of independent I/O-bound operations when you want to
+keep ordinary blocking code (requests, sync httpx) without rewriting it
+as async. Measured: 3 blocking HTTP calls went ~3s to ~1.08s because the
+GIL is released during the network wait, so the waits overlap. The cost
+is OS threads (memory, context-switching) that gets expensive at high
+concurrency.
 
-## Async (asyncio)
-Choose when you have many concurrent I/O-bound operations and want to
-overlap them cheaply in a single thread using non-blocking libraries. One
-event loop can juggle thousands of awaiting tasks without a thread each,
-so it scales past the thread model for high-concurrency I/O. Not
-sequential: independent waits should overlap. Not threads: at large scale
-threads cost memory and context-switching that the event loop avoids.
+## Async (asyncio + a non-blocking client)
+Choose when you have independent I/O-bound requests, can use a
+non-blocking client (httpx.AsyncClient), and want to overlap them cheaply
+on one thread - this scales to high concurrency far better than a thread
+per task. Measured: 3 concurrent calls via asyncio.gather ran in ~1.081s,
+matching the threaded result but single-threaded through the event loop.
+
+Important: async is NOT automatically concurrent. Awaiting each call
+before starting the next (async-but-sequential) still ran ~3.158s, no
+better than sync - the await just parks this one flow. The speedup only
+appears when you schedule the coroutines together (asyncio.gather, or
+create_task), so they are all in flight before you wait on any of them.
+
+Async vs threads: both overlap I/O waits and both hit ~1.08s here. Reach
+for async when you need many concurrent I/O operations (hundreds or
+thousands) where a thread each is too costly, or when your stack is
+already async; reach for threads when you want plain blocking libraries
+with minimal rewrite and the concurrency is modest.
 
 ## Note on CPU-bound work
 Neither threads nor async give real parallelism for CPU-bound Python
-(measured: 1.09s sequential vs 1.05s threaded, essentially unchanged)
-because the GIL serializes bytecode; CPU-bound work usually points toward
-multiple processes for true parallelism, but processes are out of scope
-for this lesson.
+(measured ~1.09s vs ~1.05s, unchanged) because the GIL serializes
+bytecode; CPU-bound work points toward multiple processes, which are out
+of scope for this unit.
+
+## Challenge: /recipes/summary (Unit 3 Lesson 10)
+Async is the right fit for /recipes/summary because the work is three
+independent, I/O-bound network waits of about 1s each; under
+asyncio.gather on one event loop those waits overlap, so the endpoint
+returns in ~1.0-1.13s instead of the ~3s a purely synchronous,
+sequential version would take (one blocking call after another).
+Threads would also overlap these I/O waits and land around the same ~1s
+(CPython releases the GIL during network I/O), but async gets that result
+on a single thread with far less overhead and scales to many concurrent
+outbound calls without a thread (and its memory/context-switching) per
+request. Async also made the per-call timeout and graceful fallback clean
+to express with asyncio.wait_for, so one slow dependency capped the
+request near 1.5s with two real values and one clearly marked fallback
+instead of stalling the whole response.

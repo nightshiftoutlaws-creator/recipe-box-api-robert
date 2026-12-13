@@ -181,3 +181,47 @@ async def async_demo():
         "elapsed_seconds": round(elapsed, 3),
         "results": results,
     })
+
+
+async def _fetch_nutrition(client, ingredient, timeout):
+    """Fetch one ingredient with a per-call timeout; fall back on failure."""
+    url = "/nutrition/%s" % ingredient
+    try:
+        response = await asyncio.wait_for(client.get(url), timeout=timeout)
+        response.raise_for_status()
+        return {
+            "ingredient": ingredient,
+            "value": response.json(),
+            "source": "slow-service",
+        }
+    except asyncio.TimeoutError:
+        return {
+            "ingredient": ingredient,
+            "value": None,
+            "source": "fallback",
+            "error": "timed out",
+        }
+    except httpx.HTTPError as exc:
+        return {
+            "ingredient": ingredient,
+            "value": None,
+            "source": "fallback",
+            "error": type(exc).__name__,
+        }
+
+
+@recipes_bp.get("/summary")
+async def summary():
+    """Concurrent nutrition summary with a per-call timeout and fallback."""
+    base_url = current_app.config["SLOW_SERVICE_URL"]
+    ingredients = ["eggs", "flour", "butter"]
+    start = time.perf_counter()
+    async with httpx.AsyncClient(base_url=base_url) as client:
+        coros = [_fetch_nutrition(client, ing, 1.5) for ing in ingredients]
+        items = await asyncio.gather(*coros)
+    elapsed = time.perf_counter() - start
+    return jsonify({
+        "endpoint": "summary",
+        "elapsed_seconds": round(elapsed, 3),
+        "items": items,
+    })

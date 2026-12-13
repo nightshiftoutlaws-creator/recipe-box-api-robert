@@ -19,3 +19,13 @@ Plain synchronous httpx.get calls, one after another.
   for a single request. They do NOT speed up CPU or sync-blocking work,
   and they do NOT raise server-wide concurrency (that is the WSGI
   worker/thread count, not async def).
+
+## Challenge: /recipes/summary (Unit 3 Lesson 10)
+- Concurrent happy path (slow service up, 3 /nutrition calls, per-call
+  timeout 1.5s): elapsed_seconds ~1.0-1.13s, client time_total ~1.0-1.14s,
+  all 3 items source=slow-service.
+- Dependency slow / timing out (one ingredient delayed past 1.5s):
+  elapsed_seconds 1.51s, client time_total 1.52s, HTTP 200 with 2 items
+  source=slow-service (real values) + 1 source=fallback (value null,
+  error "timed out"). The per-call timeout caps the whole request near
+  1.5s instead of blocking on the slow dependency.
