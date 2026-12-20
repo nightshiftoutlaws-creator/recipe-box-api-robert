@@ -12,7 +12,7 @@ load_dotenv(
 )
 
 from .config import Config  # noqa: E402
-from .extensions import db, migrate  # noqa: E402
+from .extensions import db, limiter, migrate  # noqa: E402
 
 
 def create_app(config_object=Config):
@@ -21,6 +21,7 @@ def create_app(config_object=Config):
     app.config.from_object(config_object)
     db.init_app(app)
     migrate.init_app(app, db)
+    limiter.init_app(app)
     from . import models  # noqa: F401
     from .routes import auth_bp
     app.register_blueprint(auth_bp)
