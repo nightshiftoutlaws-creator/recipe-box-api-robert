@@ -25,6 +25,14 @@ def _to_dict(recipe):
     }
 
 
+@recipes_bp.get("/mine")
+def my_recipes():
+    check_internal_service_token_or_403()
+    verify_jwt_or_401()
+    rows = Recipe.query.filter_by(owner_id=g.current_user_id).all()
+    return jsonify([_to_dict(r) for r in rows])
+
+
 @recipes_bp.get("/<int:recipe_id>")
 def get_recipe(recipe_id):
     recipe = db.session.get(Recipe, recipe_id)

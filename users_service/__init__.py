@@ -1,18 +1,29 @@
 """Users service application factory."""
 
+import os
+
+from dotenv import load_dotenv
 from flask import Flask
 
-from .config import Config
-from .extensions import db, migrate
+load_dotenv(
+    os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"
+    )
+)
+
+from .config import Config  # noqa: E402
+from .extensions import db, migrate  # noqa: E402
 
 
 def create_app(config_object=Config):
-    """Build the users-service Flask app with its own config, db, migrations."""
+    """Build the users-service app with config, db, migrations, routes."""
     app = Flask(__name__)
     app.config.from_object(config_object)
     db.init_app(app)
     migrate.init_app(app, db)
-    from . import models  # noqa: F401  (import so migrations see the User model)
+    from . import models  # noqa: F401
+    from .routes import auth_bp
+    app.register_blueprint(auth_bp)
     return app
 
 
